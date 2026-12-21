@@ -14,6 +14,7 @@ use serde_json::json;
 use sqlx::{postgres::PgPoolOptions, PgPool};
 use tokio::{io::{AsyncReadExt, AsyncWriteExt}, process::{Child, ChildStdin, Command}, sync::{broadcast, Mutex, Semaphore}};
 use tokio_stream::{wrappers::BroadcastStream, Stream, StreamExt};
+use clap_version_flag::colorful_version;
 
 const CATALOG: &str = include_str!("catalog.txt");
 
@@ -240,8 +241,10 @@ async fn main() -> Result<()> {
     match std::env::args().nth(1).as_deref() {
         None => {}
         Some("-V" | "--version") => {
-            println!("bluez-web {}", env!("CARGO_PKG_VERSION"));
-            return Ok(());
+            // println!("bluez-web {}", env!("CARGO_PKG_VERSION"));
+            // return Ok(());
+            let version = colorful_version!();
+            version.print_and_exit();
         }
         Some(_) => {
             println!("Usage: bluez-web [--help | --version]\nSettings come from the environment or a .env file in the working directory:\n  DATABASE_URL (required), ADMIN_PASSWORD (first run), BIND, COOKIE_SECURE");
