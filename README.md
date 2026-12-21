@@ -2,6 +2,24 @@
 
 Web management for `bluetoothctl`: Rust (axum), PostgreSQL, live console, dashboard, dark and light themes.
 
+<p align="center">
+  <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/001.png" target="_blank">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/001.png" width="500" alt="Screenshot 1">
+  </a>
+  <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/002.png" target="_blank">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/002.png" width="500" alt="Screenshot 2">
+  </a>
+  <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/003.png" target="_blank">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/003.png" width="500" alt="Screenshot 3">
+  </a>
+  <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/004.png" target="_blank">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/004.png" width="500" alt="Screenshot 4">
+  </a>
+  <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/005.png" target="_blank">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/005.png" width="500" alt="Screenshot 5">
+  </a>
+</p>
+
 ## Run
 Nothing is built on your machine. You need Linux with `bluetoothd` running and Docker with Compose.
 
