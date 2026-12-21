@@ -16,8 +16,10 @@ Download `bluez-web-linux-amd64` or `bluez-web-linux-arm64` from the latest rele
 
 ```bash
 chmod +x bluez-web-linux-amd64
-DATABASE_URL=postgres://user:pass@host:5432/db ADMIN_PASSWORD='a-long-secret' ./bluez-web-linux-amd64
+./bluez-web-linux-amd64   # reads .env from the current directory
 ```
+
+`ADMIN_PASSWORD` only creates the first account. Change it later under **Settings**.
 
 ## Release
 Every push to `main` publishes release `v0.1.<run number>`.

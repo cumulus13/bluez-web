@@ -42,6 +42,7 @@ erDiagram
 | Method and path | Purpose |
 |---|---|
 | `POST /api/login`, `/api/logout` | Session cookie |
+| `POST /api/password` | Change password |
 | `GET /api/catalog` | Command list |
 | `GET /api/dashboard` | Controller, devices, history |
 | `POST /api/run` | `{menu, cmd, args}` |

@@ -197,9 +197,11 @@ async fn dashboard(_: User, State(app): State<Shared>) -> ApiResult<impl IntoRes
     let controller = one_shot(&["show"]).await?;
     let devices = one_shot(&["devices"]).await?;
     let connected = one_shot(&["devices", "Connected"]).await?;
+    let paired = one_shot(&["devices", "Paired"]).await?;
+    let trusted = one_shot(&["devices", "Trusted"]).await?;
     let history: Vec<(String, String)> = sqlx::query_as("SELECT menu, command FROM audit_log ORDER BY id DESC LIMIT 10")
         .fetch_all(&app.db).await.map_err(internal)?;
-    Ok(Json(json!({ "controller": controller, "devices": devices, "connected": connected, "history": history })))
+    Ok(Json(json!({ "controller": controller, "devices": devices, "connected": connected, "paired": paired, "trusted": trusted, "history": history })))
 }
 
 async fn events(_: User, State(app): State<Shared>) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
@@ -208,8 +210,49 @@ async fn events(_: User, State(app): State<Shared>) -> Sse<impl Stream<Item = Re
     Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
+fn hash(password: &str) -> Result<String> {
+    let salt = SaltString::generate(&mut rand_core::OsRng);
+    let hashed = Argon2::default().hash_password(password.as_bytes(), &salt).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(hashed.to_string())
+}
+
+#[derive(Deserialize)]
+struct Password { current: String, new: String }
+
+/// Changes the signed-in user's password and ends all of their sessions.
+async fn password(user: User, State(app): State<Shared>, Json(body): Json<Password>) -> ApiResult<StatusCode> {
+    let _permit = app.logins.acquire().await.map_err(internal)?;
+    let (old,): (String,) = sqlx::query_as("SELECT password_hash FROM users WHERE id = $1")
+        .bind(user.0).fetch_one(&app.db).await.map_err(internal)?;
+    let valid = PasswordHash::new(&old)
+        .is_ok_and(|p| Argon2::default().verify_password(body.current.as_bytes(), &p).is_ok());
+    if !valid || body.new.len() < 12 {
+        return Err((StatusCode::BAD_REQUEST, "check the current password; the new one needs 12+ characters".into()));
+    }
+    sqlx::query("UPDATE users SET password_hash = $1 WHERE id = $2")
+        .bind(hash(&body.new).map_err(internal)?).bind(user.0).execute(&app.db).await.map_err(internal)?;
+    sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(user.0).execute(&app.db).await.map_err(internal)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
+    match std::env::args().nth(1).as_deref() {
+        None => {}
+        Some("-V" | "--version") => {
+            println!("bluez-web {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some(_) => {
+            println!("Usage: bluez-web [--help | --version]\nSettings come from the environment or a .env file in the working directory:\n  DATABASE_URL (required), ADMIN_PASSWORD (first run), BIND, COOKIE_SECURE");
+            return Ok(());
+        }
+    }
+    match dotenvy::dotenv() {
+        Ok(_) => {}
+        Err(e) if e.not_found() => {}
+        Err(e) => return Err(e).context("cannot read .env"),
+    }
     tracing_subscriber::fmt::init();
     let db = PgPoolOptions::new().max_connections(5)
         .connect(&std::env::var("DATABASE_URL").context("DATABASE_URL is required")?).await?;
@@ -219,9 +262,7 @@ async fn main() -> Result<()> {
     if users == 0 {
         let password = std::env::var("ADMIN_PASSWORD").context("ADMIN_PASSWORD is required on first run")?;
         anyhow::ensure!(password.len() >= 12, "ADMIN_PASSWORD needs at least 12 characters");
-        let salt = SaltString::generate(&mut rand_core::OsRng);
-        let hash = Argon2::default().hash_password(password.as_bytes(), &salt)
-            .map_err(|e| anyhow::anyhow!("{e}"))?.to_string();
+        let hash = hash(&password)?;
         sqlx::query("INSERT INTO users (username, password_hash) VALUES ('admin', $1)").bind(hash).execute(&db).await?;
     }
 
@@ -237,6 +278,7 @@ async fn main() -> Result<()> {
         .route("/healthz", get(|| async { "ok" }))
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))
+        .route("/api/password", post(password))
         .route("/api/catalog", get(catalog))
         .route("/api/dashboard", get(dashboard))
         .route("/api/run", post(run))

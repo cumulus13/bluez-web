@@ -1,6 +1,6 @@
 [package]
 name = "bluez-web"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 authors = ["Hadi Cahyadi <cumulus13@gmail.com>"]
 description = "Web management for bluetoothctl: Rust (axum), PostgreSQL, live console, dashboard, dark and light themes."
@@ -16,6 +16,7 @@ exclude = [".github/"]
 [dependencies]
 anyhow = "1"
 argon2 = "0.5"
+dotenvy = "0.15"
 rand_core = { version = "0.6", features = ["getrandom"] }
 axum = "0.8"
 serde = { version = "1", features = ["derive"] }

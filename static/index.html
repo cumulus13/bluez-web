@@ -1,84 +1,173 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BlueZ Web</title>
 <style>
-:root{--bg:#eef2f8;--panel:#fff;--ink:#101a33;--line:#c9d3e6;--blue:#2257d6}
-[data-theme=dark]{--bg:#0d1529;--panel:#15203b;--ink:#e4ebfa;--line:#2b3a60;--blue:#6c9bff}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-header,main{max-width:1100px;margin:auto;padding:16px}
-header{display:flex;gap:8px;align-items:center}h1{font-size:22px;margin:0 auto 0 0;color:var(--blue)}
-main{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
-h2{font-size:16px;margin:0 0 8px}
-input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
-button{cursor:pointer;border-color:var(--blue)}:focus-visible{outline:2px solid var(--blue)}
-pre{white-space:pre-wrap;overflow:auto;max-height:320px;font-size:12px}
-.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.row span{margin-right:auto}
-.wide{grid-column:1/-1}[hidden]{display:none!important}
+:root{--bg:#f4f6fa;--card:#fff;--ink:#172033;--mute:#63708a;--line:#dde3ee;--blue:#2563eb;--ok:#15803d;--bad:#c62828;color-scheme:light}
+[data-theme=dark]{--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#93a0bd;--line:#252f4a;--blue:#5b8cff;--ok:#4ade80;--bad:#ff7b7b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--blue)}button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff}.danger{color:var(--bad)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.3}h1{font-size:22px}h2{font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:14px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1;min-width:140px}
+.mute{color:var(--mute)}
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}#login form{width:100%;max-width:360px}
+#app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:6px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav a{padding:9px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}
+nav a[aria-current]{background:var(--blue);color:#fff}
+main{padding:24px;max-width:1100px;width:100%;min-width:0}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.badge{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 9px;color:var(--mute)}.badge.on{color:var(--ok);border-color:var(--ok)}
+.device{border-top:1px solid var(--line);padding:12px 0}
+pre{margin:0;background:var(--bg);border-radius:8px;padding:12px;height:55vh;overflow:auto;white-space:pre-wrap;font-size:12px}
+table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);padding:8px}
+#toast{position:fixed;right:16px;bottom:16px;max-width:340px;box-shadow:0 8px 30px #0004;z-index:2}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(380px,92vw)}dialog::backdrop{background:#0008}
+@media(max-width:720px){#app{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}nav{flex-direction:row;overflow-x:auto}main{padding:14px}}
 </style>
-<header><h1>BlueZ Web</h1><button id="theme">Toggle theme</button><button id="out" hidden>Sign out</button></header>
-<main id="login" hidden><section><h2>Sign in</h2>
-<form id="lf" class="row"><input name="username" placeholder="Username" autocomplete="username" required>
-<input name="password" type="password" placeholder="Password" autocomplete="current-password" required><button>Sign in</button></form></section></main>
-<main id="app" hidden>
-<section><h2>Devices</h2><div class="row" id="quick"></div><div id="devices"></div></section>
-<section><h2>Controller</h2><pre id="controller"></pre></section>
-<section class="wide"><h2>All commands</h2>
-<form id="cf" class="row"><select id="menu" aria-label="Menu"></select><select id="cmd" aria-label="Command"></select>
-<input id="args" aria-label="Arguments"><button>Run command</button></form></section>
-<section class="wide"><h2>Live console</h2><pre id="log"></pre>
-<form id="rf" class="row"><input id="answer" placeholder="yes, no, PIN or passkey" maxlength="16"><button>Send reply</button></form></section>
-<section class="wide"><h2>Recent commands</h2><pre id="history"></pre></section>
-</main>
-<p id="msg" role="alert" style="text-align:center"></p>
+</head>
+<body>
+<div id="login" hidden><form id="lf" class="card stack">
+<div><h1>BlueZ Web</h1><div class="mute">Sign in to manage Bluetooth on this host</div></div>
+<label class="stack">Username<input name="username" value="admin" autocomplete="username" required></label>
+<label class="stack">Password<input name="password" type="password" autocomplete="current-password" required autofocus></label>
+<button class="primary">Sign in</button></form></div>
+
+<div id="app" hidden>
+<aside><h2>BlueZ Web</h2>
+<nav><a href="#dashboard">Dashboard</a><a href="#devices">Devices</a><a href="#commands">Commands</a><a href="#console">Console</a><a href="#settings">Settings</a></nav>
+<div class="grow"></div><button id="theme">Switch theme</button><button id="out">Sign out</button></aside>
+<main class="stack">
+<div class="row"><h1 id="title" class="grow"></h1><span id="live" class="badge">Connecting</span></div>
+<section data-page="dashboard" class="stack"><div id="tiles" class="tiles"></div>
+<div class="card stack"><h2>Recent commands</h2><table id="history"></table></div></section>
+<section data-page="devices" class="card stack">
+<div class="row"><input id="search" class="grow" type="search" placeholder="Search name or address" aria-label="Search devices">
+<select id="filter" aria-label="Filter"><option value="">All devices</option><option value="connected">Connected</option><option value="paired">Paired</option><option value="trusted">Trusted</option></select>
+<button id="scan" class="primary"></button></div><div id="devices"></div></section>
+<section data-page="commands" class="card stack">
+<form id="cf" class="stack"><div class="row"><select id="menu" aria-label="Menu"></select><select id="cmd" class="grow" aria-label="Command"></select></div>
+<label class="stack"><span id="usage" class="mute"></span><input id="args" autocomplete="off"></label>
+<div><button class="primary">Run command</button></div></form></section>
+<section data-page="console" class="card stack"><pre id="log"></pre><div><button id="clear">Clear console</button></div></section>
+<section data-page="settings" class="card">
+<form id="pf" class="stack" style="max-width:360px"><h2>Change password</h2>
+<label class="stack">Current password<input name="current" type="password" autocomplete="current-password" required></label>
+<label class="stack">New password (12 characters or more)<input name="new" type="password" minlength="12" autocomplete="new-password" required></label>
+<div><button class="primary">Change password</button></div></form></section>
+</main></div>
+
+<div id="toast" class="card" role="status" hidden></div>
+<dialog id="ask"><form method="dialog" class="stack"><h2 id="question"></h2><input id="answer" maxlength="16" aria-label="PIN or passkey" autocomplete="off">
+<div class="row"><button value="no" id="no">Cancel</button><button value="yes" id="yes" class="primary">Confirm</button></div></form></dialog>
+
 <script>
 const $=id=>document.getElementById(id);
-let catalog=[],stream;
-const theme=t=>{document.documentElement.dataset.theme=t;try{localStorage.theme=t}catch{}};
+// Text from nearby radios is untrusted: it is only ever added as text nodes.
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+let catalog=[],data=null,last='',stream,timer,toastTimer;
+
+function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000)}
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.theme=t}catch{}}
 let saved;try{saved=localStorage.theme}catch{}
-theme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-function show(signedIn){$('login').hidden=signedIn;$('app').hidden=$('out').hidden=!signedIn;if(!signedIn){stream?.close();stream=null}}
+setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+function signedOut(){clearInterval(timer);stream?.close();last='';$('app').hidden=true;$('login').hidden=false}
 async function api(path,body){
-  const r=await fetch('/api/'+path,body&&{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  if(r.status===401)show(false);
-  if(!r.ok){const t=await r.text();$('msg').textContent=t;throw Error(t)}
-  $('msg').textContent='';return r;
+  let r;
+  try{r=await fetch('/api/'+path,body&&{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})}
+  catch(e){toast('Cannot reach the server');throw e}
+  if(!r.ok){const t=await r.text();if(r.status===401&&path!=='login')signedOut();else toast(t);throw Error(t)}
+  return r;
 }
-// Device names come from nearby radios, so they are only ever set with textContent.
-function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
-const run=async(menu,cmd,args='')=>{await api('run',{menu,cmd,args});setTimeout(refresh,1500)};
+async function run(cmd,args='',menu='main',button){
+  if(button)button.disabled=true;
+  try{await api('run',{menu,cmd,args});toast(`Sent: ${cmd} ${args}`);setTimeout(refresh,1500)}
+  finally{if(button)setTimeout(()=>button.disabled=false,1500)}
+}
+const act=(label,fn,cls='')=>el('button',{type:'button',textContent:label,className:cls,onclick:e=>fn(e.target)});
+function confirmBox(question,needsInput){
+  const d=$('ask');$('question').textContent=question;$('answer').value='';$('answer').hidden=!needsInput;d.returnValue='';d.showModal();
+  return new Promise(done=>d.onclose=()=>done(d.returnValue==='yes'?(needsInput?$('answer').value:'yes'):null));
+}
+
 async function refresh(){
-  const d=await(await api('dashboard')).json();
-  $('controller').textContent=d.controller||'No controller found.';
-  $('history').textContent=d.history.map(h=>h.join(': ')).join('\n');
-  $('devices').replaceChildren(...[...d.devices.matchAll(/^Device (\S+) (.*)$/gm)].map(([,mac,name])=>{
-    const row=document.createElement('div');row.className='row';
-    const s=document.createElement('span');s.textContent=`${name} (${mac})${d.connected.includes(mac)?', connected':''}`;
-    row.append(s,...['info','pair','trust','connect','disconnect','remove'].map(c=>button(c,()=>{
-      if(c!=='remove'||confirm('Remove '+name+'?'))run('main',c,mac)})));
-    return row;
-  }));
-  if(!$('devices').children.length)$('devices').textContent='No devices yet. Start a scan.';
+  const d=await(await api('dashboard')).json(),key=JSON.stringify(d);
+  if(key===last)return;last=key;data=d;render();
 }
-function commands(){
-  $('cmd').replaceChildren(...catalog.filter(c=>c.menu===$('menu').value).map(c=>new Option(c.cmd)));hint();
+const flag=name=>new RegExp(name+': yes').test(data.controller);
+function render(){
+  const found=data.controller.includes('Controller ');
+  const alias=data.controller.match(/Alias: (.*)/)?.[1]??'No controller found';
+  const tile=(label,on,cmd)=>el('div',{className:'card stack'},el('div',{className:'row'},el('h2',{className:'grow',textContent:label}),el('span',{className:'badge'+(on?' on':''),textContent:on?'On':'Off'})),act(on?'Turn off':'Turn on',b=>run(cmd,on?'off':'on','main',b)));
+  $('tiles').replaceChildren(el('div',{className:'card stack'},el('h2',{textContent:alias}),el('span',{className:'mute',textContent:found?data.controller.match(/Controller (\S+)/)[1]:'Check the adapter and bluetoothd'})),
+    ...(found?[tile('Power',flag('Powered'),'power'),tile('Discoverable',flag('Discoverable'),'discoverable'),tile('Pairable',flag('Pairable'),'pairable'),tile('Scanning',flag('Discovering'),'scan')]:[]));
+  $('history').replaceChildren(...data.history.map(([m,c])=>el('tr',{},el('td',{className:'mute',textContent:m}),el('td',{textContent:c}))));
+  devices();
 }
-function hint(){const c=catalog.find(c=>c.menu===$('menu').value&&c.cmd===$('cmd').value);$('args').value='';$('args').placeholder=c.args||'no arguments'}
-async function start(){
-  catalog=await(await api('catalog')).json();show(true);
-  $('menu').replaceChildren(...[...new Set(catalog.map(c=>c.menu))].map(m=>new Option(m)));commands();
+function devices(){
+  if(!data)return;
+  const scanning=flag('Discovering');
+  $('scan').textContent=scanning?'Stop scan':'Scan for devices';
+  $('scan').onclick=()=>run('scan',scanning?'off':'on','main',$('scan'));
+  const q=$('search').value.toLowerCase(),f=$('filter').value;
+  const rows=[...data.devices.matchAll(/^Device (\S+) (.*)$/gm)].map(([,mac,name])=>({mac,name,connected:data.connected.includes(mac),paired:data.paired.includes(mac),trusted:data.trusted.includes(mac)}))
+    .filter(d=>(d.name+d.mac).toLowerCase().includes(q)&&(!f||d[f])).sort((a,b)=>b.connected-a.connected||b.paired-a.paired||a.name.localeCompare(b.name));
+  $('devices').replaceChildren(...rows.map(d=>el('div',{className:'device row'},
+    el('div',{className:'grow'},el('strong',{textContent:d.name}),el('div',{className:'mute',textContent:d.mac})),
+    ...['connected','paired','trusted'].filter(k=>d[k]).map(k=>el('span',{className:'badge on',textContent:k})),
+    act(d.connected?'Disconnect':'Connect',b=>run(d.connected?'disconnect':'connect',d.mac,'main',b),'primary'),
+    ...(d.paired?[]:[act('Pair',async b=>{await run('agent','on');run('pair',d.mac,'main',b)})]),
+    act(d.trusted?'Untrust':'Trust',b=>run(d.trusted?'untrust':'trust',d.mac,'main',b)),
+    act('Details',async()=>{await run('info',d.mac);location.hash='console'}),
+    act('Remove',async b=>{if(await confirmBox(`Remove ${d.name}?`))run('remove',d.mac,'main',b)},'danger'))));
+  if(!rows.length)$('devices').append(el('p',{className:'mute',textContent:q||f?'No devices match.':'No devices yet. Start a scan and put your device in pairing mode.'}));
+}
+$('search').oninput=$('filter').onchange=devices;
+
+async function prompted(text){
+  const pin=/Enter (PIN code|passkey)/i.test(text);
+  if(!pin&&!text.includes('(yes/no)'))return;
+  const answer=await confirmBox(text.trim().split('\n').pop(),pin);
+  if(answer)api('reply',{text:answer});else if(!pin)api('reply',{text:'no'});
+}
+function listen(){
   stream?.close();stream=new EventSource('/api/events');
-  stream.onmessage=e=>{const l=$('log');l.textContent=(l.textContent+JSON.parse(e.data)).slice(-20000);l.scrollTop=l.scrollHeight};
-  refresh();
+  stream.onopen=()=>{$('live').textContent='Live';$('live').className='badge on'};
+  stream.onerror=()=>{$('live').textContent='Reconnecting';$('live').className='badge'};
+  stream.onmessage=e=>{const text=JSON.parse(e.data),log=$('log');log.textContent=(log.textContent+text).slice(-30000);log.scrollTop=log.scrollHeight;prompted(text)};
 }
-$('quick').append(...[['Power on','power','on'],['Power off','power','off'],['Start scan','scan','on'],['Stop scan','scan','off'],['Enable agent','agent','on']].map(([l,c,a])=>button(l,()=>run('main',c,a))),button('Refresh',refresh));
-$('menu').onchange=commands;$('cmd').onchange=hint;
-$('cf').onsubmit=e=>{e.preventDefault();run($('menu').value,$('cmd').value,$('args').value)};
-$('rf').onsubmit=async e=>{e.preventDefault();await api('reply',{text:$('answer').value});$('answer').value=''};
-$('lf').onsubmit=async e=>{e.preventDefault();await api('login',Object.fromEntries(new FormData(e.target)));e.target.reset();start()};
-$('out').onclick=async()=>{await api('logout',{});show(false)};
-start().catch(()=>show(false));
+function route(){
+  const page=document.querySelector(`[data-page="${location.hash.slice(1)}"]`)?location.hash.slice(1):'dashboard';
+  document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==page);
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('title').textContent=page[0].toUpperCase()+page.slice(1);
+}
+window.onhashchange=route;
+function commands(){$('cmd').replaceChildren(...catalog.filter(c=>c.menu===$('menu').value).map(c=>new Option(c.cmd)));usage()}
+function usage(){const c=catalog.find(c=>c.menu===$('menu').value&&c.cmd===$('cmd').value);$('usage').textContent='Arguments: '+(c.args||'none');$('args').value=''}
+$('menu').onchange=commands;$('cmd').onchange=usage;
+$('cf').onsubmit=async e=>{e.preventDefault();await run($('cmd').value,$('args').value,$('menu').value);location.hash='console'};
+$('clear').onclick=()=>$('log').textContent='';
+
+async function start(){
+  catalog=await(await api('catalog')).json();
+  $('menu').replaceChildren(...[...new Set(catalog.map(c=>c.menu))].map(m=>new Option(m)));commands();
+  $('login').hidden=true;$('app').hidden=false;route();listen();await refresh();
+  clearInterval(timer);timer=setInterval(()=>document.hidden||refresh(),5000);
+}
+$('lf').onsubmit=async e=>{e.preventDefault();await api('login',Object.fromEntries(new FormData(e.target)));e.target.password.value='';start()};
+$('pf').onsubmit=async e=>{e.preventDefault();await api('password',Object.fromEntries(new FormData(e.target)));e.target.reset();signedOut();toast('Password changed. Sign in again.')};
+$('out').onclick=async()=>{await api('logout',{});signedOut()};
+start().catch(signedOut);
 </script>
+</body>
 </html>
