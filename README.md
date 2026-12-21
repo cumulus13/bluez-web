@@ -4,19 +4,19 @@ Web management for `bluetoothctl`: Rust (axum), PostgreSQL, live console, dashbo
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/001.png" target="_blank">
-    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/001.png" width="500" alt="Screenshot 1">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/001.png" width="100%" alt="Screenshot 1">
   </a>
   <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/002.png" target="_blank">
-    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/002.png" width="500" alt="Screenshot 2">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/002.png" width="100%" alt="Screenshot 2">
   </a>
   <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/003.png" target="_blank">
-    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/003.png" width="500" alt="Screenshot 3">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/003.png" width="100%" alt="Screenshot 3">
   </a>
   <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/004.png" target="_blank">
-    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/004.png" width="500" alt="Screenshot 4">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/004.png" width="100%" alt="Screenshot 4">
   </a>
   <a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/005.png" target="_blank">
-    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/005.png" width="500" alt="Screenshot 5">
+    <img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/bluez-web/005.png" width="100%" alt="Screenshot 5">
   </a>
 </p>
 
@@ -38,10 +38,6 @@ chmod +x bluez-web-linux-amd64
 ```
 
 `ADMIN_PASSWORD` only creates the first account. Change it later under **Settings**.
-
-## Release
-Every push to `main` publishes release `v0.1.<run number>`.
-For a chosen version: **Actions > CI and Release > Run workflow**, enter a version such as `v0.1.0`. The workflow builds amd64 and arm64, pushes the image to GHCR and creates a GitHub release with archives and checksums. Pushing a `v*` tag does the same.
 
 ## Configuration
 | Variable | Purpose |
