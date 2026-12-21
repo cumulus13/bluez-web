@@ -1,0 +1,27 @@
+[package]
+name = "bluez-web"
+version = "0.1.1"
+edition = "2021"
+authors = ["Hadi Cahyadi <cumulus13@gmail.com>"]
+description = "Web management for bluetoothctl: Rust (axum), PostgreSQL, live console, dashboard, dark and light themes."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/cumulus13/bluez-web"
+documentation = "https://docs.rs/bluez-web"
+keywords = ["bluetooth", "cli", "linux"]
+categories = ["command-line-utilities", "bluetooth-programming"]
+exclude = [".github/"]
+
+
+[dependencies]
+anyhow = "1"
+argon2 = "0.5"
+rand_core = { version = "0.6", features = ["getrandom"] }
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres"] }
+tokio = { version = "1", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"

@@ -1,0 +1,191 @@
+main|list
+main|show|[ctrl]
+main|select|<ctrl>
+main|devices|[Paired/Bonded/Trusted/Connected]
+main|system-alias|<name>
+main|reset-alias
+main|power|<on/off>
+main|pairable|<on/off>
+main|discoverable|<on/off>
+main|discoverable-timeout|[seconds]
+main|agent|<on/off/capability>
+main|default-agent
+main|advertise|<on/off/type>
+main|set-alias|<alias>
+main|scan|<on/off/bredr/le>
+main|info|[dev]
+main|pair|[dev]
+main|cancel-pairing|[dev]
+main|trust|[dev]
+main|untrust|[dev]
+main|block|[dev]
+main|unblock|[dev]
+main|remove|<dev>
+main|connect|<dev> [uuid]
+main|disconnect|[dev] [uuid]
+main|wake|[dev] [on/off]
+main|bearer|<dev> [last-seen/bredr/le]
+main|version
+main|help
+advertise|uuids|[uuid...]
+advertise|solicit|[uuid...]
+advertise|service|[uuid] [data...]
+advertise|manufacturer|[id] [data...]
+advertise|data|[type] [data...]
+advertise|sr-uuids|[uuid...]
+advertise|sr-solicit|[uuid...]
+advertise|sr-service|[uuid] [data...]
+advertise|sr-manufacturer|[id] [data...]
+advertise|sr-data|[type] [data...]
+advertise|discoverable|[on/off]
+advertise|discoverable-timeout|[seconds]
+advertise|tx-power|[on/off]
+advertise|name|[on/off/name]
+advertise|appearance|[value]
+advertise|duration|[seconds]
+advertise|timeout|[seconds]
+advertise|secondary|[1M/2M/Coded]
+advertise|interval|[min] [max]
+advertise|rsi|[on/off]
+advertise|clear|[property]
+monitor|add-pattern|<type> <pattern...>
+monitor|add-or-pattern|<type> <pattern...>
+monitor|remove-pattern|<index/all>
+monitor|get-pattern|<index/all>
+monitor|get-supported-info
+monitor|print
+scan|uuids|[all/uuid...]
+scan|rssi|[value]
+scan|pathloss|[value]
+scan|transport|[auto/bredr/le]
+scan|duplicate-data|[on/off]
+scan|discoverable|[on/off]
+scan|pattern|[value]
+scan|auto-connect|[on/off]
+scan|clear|[property]
+gatt|list-attributes|[dev/local]
+gatt|select-attribute|<attribute/uuid>
+gatt|attribute-info|[attribute/uuid]
+gatt|read|[offset]
+gatt|write|<"data"> [offset] [type]
+gatt|acquire-write
+gatt|release-write
+gatt|acquire-notify
+gatt|release-notify
+gatt|notify|<on/off>
+gatt|clone|[dev/attribute/uuid]
+gatt|register-application|[uuid...]
+gatt|unregister-application
+gatt|register-service|<uuid> [handle]
+gatt|unregister-service|<uuid/object>
+gatt|register-includes|<uuid> [handle]
+gatt|unregister-includes|<uuid> [service]
+gatt|register-characteristic|<uuid> <flags> [handle]
+gatt|unregister-characteristic|<uuid/object>
+gatt|register-descriptor|<uuid> <flags> [handle]
+gatt|unregister-descriptor|<uuid/object>
+admin|allow|[clear/uuid...]
+player|list
+player|show|[player]
+player|select|<player>
+player|play|[item]
+player|pause
+player|stop
+player|next
+player|previous
+player|fast-forward
+player|rewind
+player|equalizer|<on/off>
+player|repeat|<off/singletrack/alltracks/group>
+player|shuffle|<off/alltracks/group>
+player|scan|<off/alltracks/group>
+player|change-folder|<item>
+player|list-items|[start] [end]
+player|search|<string>
+player|queue|<item>
+player|show-item|<item>
+endpoint|list|[local]
+endpoint|show|<endpoint>
+endpoint|register|<uuid> <codec> [capabilities...]
+endpoint|unregister|<uuid/object>
+endpoint|config|<endpoint> [local endpoint] [preset]
+endpoint|presets|<endpoint> [preset] [data]
+transport|list
+transport|show|<transport>
+transport|acquire|<transport...>
+transport|release|<transport...>
+transport|send|<filename> [transport...]
+transport|receive|[filename]
+transport|volume|<transport> [value]
+transport|select|<transport...>
+transport|unselect|<transport...>
+transport|metadata|<transport> [value...]
+mgmt|select|<index>
+mgmt|revision
+mgmt|commands
+mgmt|config
+mgmt|info
+mgmt|extinfo
+mgmt|auto-power
+mgmt|power|<on/off>
+mgmt|discov|<yes/no/limited> [timeout]
+mgmt|connectable|<on/off>
+mgmt|fast-conn|<on/off>
+mgmt|bondable|<on/off>
+mgmt|pairable|<on/off>
+mgmt|linksec|<on/off>
+mgmt|ssp|<on/off>
+mgmt|sc|<on/off/only>
+mgmt|hs|<on/off>
+mgmt|le|<on/off>
+mgmt|advertising|<on/off>
+mgmt|bredr|<on/off>
+mgmt|privacy|<on/off>
+mgmt|class|<major> <minor>
+mgmt|disconnect|<address>
+mgmt|con
+mgmt|find|[-l] [-b]
+mgmt|find-service|[-u uuid] [-r rssi]
+mgmt|stop-find
+mgmt|name|<name> [shortname]
+mgmt|pair|<address>
+mgmt|cancelpair|<address>
+mgmt|unpair|<address>
+mgmt|keys
+mgmt|ltks
+mgmt|irks
+mgmt|block|<address>
+mgmt|unblock|<address>
+mgmt|add-uuid|<uuid> <hint>
+mgmt|rm-uuid|<uuid>
+mgmt|clr-uuids
+mgmt|local-oob
+mgmt|remote-oob|<address>
+mgmt|did|<source:vendor:product:version>
+mgmt|static-addr|<address>
+mgmt|public-addr|<address>
+mgmt|ext-config|<on/off>
+mgmt|debug-keys|<on/off>
+mgmt|conn-info|<address>
+mgmt|io-cap|<cap>
+mgmt|scan-params|<interval> <window>
+mgmt|get-clock|[address]
+mgmt|add-device|[-a action] [-t type] <address>
+mgmt|del-device|[-t type] <address>
+mgmt|clr-devices
+mgmt|bredr-oob
+mgmt|le-oob
+mgmt|advinfo
+mgmt|advsize|[options] <instance>
+mgmt|add-adv|[options] <instance>
+mgmt|rm-adv|<instance>
+mgmt|clr-adv
+mgmt|appearance|<value>
+mgmt|phy|[phys...]
+mgmt|wbs|<on/off>
+mgmt|secinfo
+mgmt|expinfo
+mgmt|exp-debug|<on/off>
+assistant|list
+assistant|show|<assistant>
+assistant|push|<assistant>

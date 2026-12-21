@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: bluez
+      POSTGRES_PASSWORD: bluez
+      POSTGRES_DB: bluez
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pg:/var/lib/postgresql/data"]
+volumes:
+  pg:

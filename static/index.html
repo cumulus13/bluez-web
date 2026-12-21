@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlueZ Web</title>
+<style>
+:root{--bg:#eef2f8;--panel:#fff;--ink:#101a33;--line:#c9d3e6;--blue:#2257d6}
+[data-theme=dark]{--bg:#0d1529;--panel:#15203b;--ink:#e4ebfa;--line:#2b3a60;--blue:#6c9bff}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+header,main{max-width:1100px;margin:auto;padding:16px}
+header{display:flex;gap:8px;align-items:center}h1{font-size:22px;margin:0 auto 0 0;color:var(--blue)}
+main{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+h2{font-size:16px;margin:0 0 8px}
+input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{cursor:pointer;border-color:var(--blue)}:focus-visible{outline:2px solid var(--blue)}
+pre{white-space:pre-wrap;overflow:auto;max-height:320px;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.row span{margin-right:auto}
+.wide{grid-column:1/-1}[hidden]{display:none!important}
+</style>
+<header><h1>BlueZ Web</h1><button id="theme">Toggle theme</button><button id="out" hidden>Sign out</button></header>
+<main id="login" hidden><section><h2>Sign in</h2>
+<form id="lf" class="row"><input name="username" placeholder="Username" autocomplete="username" required>
+<input name="password" type="password" placeholder="Password" autocomplete="current-password" required><button>Sign in</button></form></section></main>
+<main id="app" hidden>
+<section><h2>Devices</h2><div class="row" id="quick"></div><div id="devices"></div></section>
+<section><h2>Controller</h2><pre id="controller"></pre></section>
+<section class="wide"><h2>All commands</h2>
+<form id="cf" class="row"><select id="menu" aria-label="Menu"></select><select id="cmd" aria-label="Command"></select>
+<input id="args" aria-label="Arguments"><button>Run command</button></form></section>
+<section class="wide"><h2>Live console</h2><pre id="log"></pre>
+<form id="rf" class="row"><input id="answer" placeholder="yes, no, PIN or passkey" maxlength="16"><button>Send reply</button></form></section>
+<section class="wide"><h2>Recent commands</h2><pre id="history"></pre></section>
+</main>
+<p id="msg" role="alert" style="text-align:center"></p>
+<script>
+const $=id=>document.getElementById(id);
+let catalog=[],stream;
+const theme=t=>{document.documentElement.dataset.theme=t;try{localStorage.theme=t}catch{}};
+let saved;try{saved=localStorage.theme}catch{}
+theme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+function show(signedIn){$('login').hidden=signedIn;$('app').hidden=$('out').hidden=!signedIn;if(!signedIn){stream?.close();stream=null}}
+async function api(path,body){
+  const r=await fetch('/api/'+path,body&&{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===401)show(false);
+  if(!r.ok){const t=await r.text();$('msg').textContent=t;throw Error(t)}
+  $('msg').textContent='';return r;
+}
+// Device names come from nearby radios, so they are only ever set with textContent.
+function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
+const run=async(menu,cmd,args='')=>{await api('run',{menu,cmd,args});setTimeout(refresh,1500)};
+async function refresh(){
+  const d=await(await api('dashboard')).json();
+  $('controller').textContent=d.controller||'No controller found.';
+  $('history').textContent=d.history.map(h=>h.join(': ')).join('\n');
+  $('devices').replaceChildren(...[...d.devices.matchAll(/^Device (\S+) (.*)$/gm)].map(([,mac,name])=>{
+    const row=document.createElement('div');row.className='row';
+    const s=document.createElement('span');s.textContent=`${name} (${mac})${d.connected.includes(mac)?', connected':''}`;
+    row.append(s,...['info','pair','trust','connect','disconnect','remove'].map(c=>button(c,()=>{
+      if(c!=='remove'||confirm('Remove '+name+'?'))run('main',c,mac)})));
+    return row;
+  }));
+  if(!$('devices').children.length)$('devices').textContent='No devices yet. Start a scan.';
+}
+function commands(){
+  $('cmd').replaceChildren(...catalog.filter(c=>c.menu===$('menu').value).map(c=>new Option(c.cmd)));hint();
+}
+function hint(){const c=catalog.find(c=>c.menu===$('menu').value&&c.cmd===$('cmd').value);$('args').value='';$('args').placeholder=c.args||'no arguments'}
+async function start(){
+  catalog=await(await api('catalog')).json();show(true);
+  $('menu').replaceChildren(...[...new Set(catalog.map(c=>c.menu))].map(m=>new Option(m)));commands();
+  stream?.close();stream=new EventSource('/api/events');
+  stream.onmessage=e=>{const l=$('log');l.textContent=(l.textContent+JSON.parse(e.data)).slice(-20000);l.scrollTop=l.scrollHeight};
+  refresh();
+}
+$('quick').append(...[['Power on','power','on'],['Power off','power','off'],['Start scan','scan','on'],['Stop scan','scan','off'],['Enable agent','agent','on']].map(([l,c,a])=>button(l,()=>run('main',c,a))),button('Refresh',refresh));
+$('menu').onchange=commands;$('cmd').onchange=hint;
+$('cf').onsubmit=e=>{e.preventDefault();run($('menu').value,$('cmd').value,$('args').value)};
+$('rf').onsubmit=async e=>{e.preventDefault();await api('reply',{text:$('answer').value});$('answer').value=''};
+$('lf').onsubmit=async e=>{e.preventDefault();await api('login',Object.fromEntries(new FormData(e.target)));e.target.reset();start()};
+$('out').onclick=async()=>{await api('logout',{});show(false)};
+start().catch(()=>show(false));
+</script>
+</html>
