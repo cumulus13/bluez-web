@@ -2,28 +2,37 @@
 
 Web management for `bluetoothctl`: Rust (axum), PostgreSQL, live console, dashboard, dark and light themes.
 
-## Requirements
-Linux with BlueZ (`bluetoothd` running), `stdbuf` (coreutils), Rust stable, PostgreSQL 13+.
+## Run
+Nothing is built on your machine. You need Linux with `bluetoothd` running and Docker with Compose.
 
-## Quick start
+1. Copy `.env.example` to `.env`, then set `IMAGE` (lowercase owner/repo) and `ADMIN_PASSWORD`.
+2. `docker compose up -d`
+3. Open http://127.0.0.1:8080 and sign in as `admin`.
+
+A private GHCR package requires `docker login ghcr.io` first.
+
+## Single binary
+Download `bluez-web-linux-amd64` or `bluez-web-linux-arm64` from the latest release. It is statically linked and includes the web UI and database schema. It needs `bluetoothctl`, `stdbuf` and a reachable PostgreSQL.
+
 ```bash
-docker compose up -d
-cp .env.example .env      # set ADMIN_PASSWORD
-set -a; . ./.env; set +a
-cargo run --release
+chmod +x bluez-web-linux-amd64
+DATABASE_URL=postgres://user:pass@host:5432/db ADMIN_PASSWORD='a-long-secret' ./bluez-web-linux-amd64
 ```
-Open http://127.0.0.1:8080 and sign in as `admin`.
+
+## Release
+Every push to `main` publishes release `v0.1.<run number>`.
+For a chosen version: **Actions > CI and Release > Run workflow**, enter a version such as `v0.1.0`. The workflow builds amd64 and arm64, pushes the image to GHCR and creates a GitHub release with archives and checksums. Pushing a `v*` tag does the same.
 
 ## Configuration
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string (required) |
+| `DATABASE_URL` | PostgreSQL connection string (set by Compose) |
 | `ADMIN_PASSWORD` | First-run admin password, 12+ characters |
 | `BIND` | Listen address, default `127.0.0.1:8080` |
 | `COOKIE_SECURE` | Set `true` behind HTTPS |
 
 ## Commands
-The catalog in `src/catalog.txt` covers the main, advertise, monitor, scan, gatt, admin, player, endpoint, transport, mgmt and assistant menus. Availability depends on your BlueZ version and build: run `help` to compare. Edit the file and rebuild to add commands.
+The catalog in `src/catalog.txt` covers the main, advertise, monitor, scan, gatt, admin, player, endpoint, transport, mgmt and assistant menus. Availability depends on your BlueZ version and build: run `help` to compare. Edit the file and push to let the workflow rebuild.
 
 ## Security
 Every signed-in user has full control of the Bluetooth stack, including commands that read or write files. Keep the server on localhost or behind a TLS reverse proxy or VPN. Run it as a dedicated user. `mgmt` commands usually need extra privileges (`CAP_NET_ADMIN`).

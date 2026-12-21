@@ -1,27 +1,94 @@
-name: CI
+name: CI and Release
 on:
   push:
     branches: [main,master]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, e.g. v0.1.0 (empty = build only)"
+        required: false
 permissions:
   contents: read
+env:
+  VERSION: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name) || '' }}
 jobs:
   build:
     strategy:
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - { os: ubuntu-24.04, arch: amd64, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, arch: arm64, target: aarch64-unknown-linux-musl }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+          targets: ${{ matrix.target }}
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --all-targets
       - run: cargo test
-      - run: cargo build --release
+      - run: cargo build --release --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
-          name: bluez-web-${{ matrix.os }}
-          path: target/release/bluez-web
+          name: bluez-web-${{ matrix.arch }}
+          path: target/${{ matrix.target }}/release/bluez-web
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Set version for main builds
+        if: env.VERSION == '' && github.ref == 'refs/heads/main'
+        run: echo "VERSION=v0.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+      - name: Arrange binaries
+        run: |
+          if [ -n "$VERSION" ] && ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "Invalid version: $VERSION"; exit 1
+          fi
+          for arch in amd64 arm64; do
+            install -D -m 755 artifacts/bluez-web-$arch/bluez-web dist/$arch/bluez-web
+          done
+      - name: Build and push multi-arch image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker run --privileged --rm tonistiigi/binfmt --install arm64
+          docker buildx create --use
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [ -z "$VERSION" ]; then tags="-t $image:edge"
+          elif [[ "$VERSION" == *-* ]]; then tags="-t $image:$VERSION"
+          else tags="-t $image:$VERSION -t $image:latest"; fi
+          docker buildx build --platform linux/amd64,linux/arm64 $tags \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --push .
+      - name: Create GitHub release
+        if: env.VERSION != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release
+          for arch in amd64 arm64; do
+            cp dist/$arch/bluez-web release/bluez-web-linux-$arch
+          done
+          (cd release && sha256sum bluez-web-linux-* > SHA256SUMS)
+          flags="--generate-notes --target $GITHUB_SHA"
+          [[ "$VERSION" == *-* ]] && flags="$flags --prerelease"
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" release/* --clobber
+          else
+            gh release create "$VERSION" release/* $flags
+          fi

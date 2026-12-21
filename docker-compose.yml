@@ -1,11 +1,32 @@
 services:
+  app:
+    image: ${IMAGE:?set IMAGE in .env}
+    pull_policy: always
+    restart: unless-stopped
+    network_mode: host
+    cap_add: [NET_ADMIN]
+    security_opt: ["apparmor:unconfined"]
+    volumes: ["/run/dbus:/run/dbus:ro"]
+    environment:
+      DATABASE_URL: postgres://bluez:bluez@127.0.0.1:5432/bluez
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      BIND: ${BIND:-127.0.0.1:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      db:
+        condition: service_healthy
   db:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: bluez
       POSTGRES_PASSWORD: bluez
       POSTGRES_DB: bluez
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bluez"]
+      interval: 5s
+      retries: 20
 volumes:
   pg:
